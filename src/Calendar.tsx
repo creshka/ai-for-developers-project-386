@@ -38,6 +38,9 @@ function calendarDays({ windowStartDate, windowEndDate }: Availability) {
 export function Calendar({ type, onBack }: { type: EventType; onBack: () => void }) {
   const [availability, setAvailability] = useState<Availability>();
   const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [conflict, setConflict] = useState(false);
+  const conflictNotice = useRef<HTMLParagraphElement>(null);
   const [day, setDay] = useState("");
   const [selected, setSelected] = useState<Slot>();
   const guestForm = useRef<HTMLFormElement>(null);
@@ -45,6 +48,12 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
   const [pending, setPending] = useState(false);
   type Errors = Partial<Record<"guestName" | "guestEmail" | "form", string>>;
   const [errors, setErrors] = useState<Errors>({});
+
+  function refreshSlots() {
+    setFailed(false);
+    setAvailability(undefined);
+    setReload((attempt) => attempt + 1);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,7 +82,15 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
         signal: AbortSignal.timeout(10000),
       });
       if (data) setConfirmed(data);
-      else if (error?.field === "guestName" || error?.field === "guestEmail")
+      else if (error?.code === "SLOT_CONFLICT") {
+        setSelected(undefined);
+        setConflict(true);
+        refreshSlots();
+      } else if (
+        error &&
+        "field" in error &&
+        (error.field === "guestName" || error.field === "guestEmail")
+      )
         setErrors({ [error.field]: error.message });
       else setErrors({ form: error?.message || "Не удалось подтвердить запись." });
     } catch {
@@ -92,17 +109,23 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
     })
       .then(({ data }) => {
         setAvailability(data);
-        setDay(
-          data.slots.length
-            ? dateKey.format(new Date(data.slots[0].startsAt))
-            : data.windowStartDate,
+        setDay((current) =>
+          current >= data.windowStartDate && current <= data.windowEndDate
+            ? current
+            : data.slots.length
+              ? dateKey.format(new Date(data.slots[0].startsAt))
+              : data.windowStartDate,
         );
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [type.id]);
+  }, [type.id, reload]);
+
+  useEffect(() => {
+    if (conflict) conflictNotice.current?.focus();
+  }, [conflict]);
   if (confirmed)
     return (
       <section className="calendar">
@@ -137,9 +160,17 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
       </button>
       <h1>{type.title}</h1>
       <p>{type.durationMinutes} мин · Московское время (UTC+3)</p>
+      {conflict && (
+        <p role="alert" ref={conflictNotice} className="slot-conflict" tabIndex={-1}>
+          Это время уже заняли. Пожалуйста, выберите другое
+        </p>
+      )}
       {failed ? (
         <p role="alert">
-          Не удалось загрузить свободное время. Вернитесь к типам встреч и попробуйте ещё раз.
+          Не удалось загрузить свободное время.{" "}
+          <button type="button" className="back-types" onClick={refreshSlots}>
+            Повторить
+          </button>
         </p>
       ) : !availability ? (
         <p role="status">Ищем свободное время…</p>
@@ -183,6 +214,7 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
                       }}
                       checked={selected?.startsAt === slot.startsAt}
                       onChange={() => {
+                        setConflict(false);
                         setSelected(slot);
                         setErrors({ ...errors, form: undefined });
                       }}
@@ -199,55 +231,55 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
               </p>
             )}
           </fieldset>
-          <form
-            ref={guestForm}
-            className="type-form guest-form"
-            hidden={!selected}
-            noValidate
-            onSubmit={submit}
-            onChange={(event) => setErrors({ ...errors, [event.target.name]: undefined })}
-          >
-            <h2>Ваши данные</h2>
-            {selected && (
-              <p role="status">
-                {fullDay.format(new Date(day))}, {clock.format(new Date(selected.startsAt))}–
-                {clock.format(new Date(selected.endsAt))} (МСК)
-              </p>
-            )}
-            <fieldset disabled={pending}>
-              <label htmlFor="guestName">Имя</label>
-              <input
-                id="guestName"
-                name="guestName"
-                autoComplete="name"
-                required
-                aria-invalid={!!errors.guestName}
-                aria-describedby="name-error"
-              />
-              <span role="alert" id="name-error">
-                {errors.guestName}
-              </span>
-              <label htmlFor="guestEmail">Электронная почта</label>
-              <input
-                id="guestEmail"
-                name="guestEmail"
-                autoComplete="email"
-                type="email"
-                required
-                aria-invalid={!!errors.guestEmail}
-                aria-describedby="email-error"
-              />
-              <span role="alert" id="email-error">
-                {errors.guestEmail}
-              </span>
-              <label htmlFor="comment">Комментарий (необязательно)</label>
-              <textarea name="comment" id="comment" rows={3} />
-              <button type="submit">{pending ? "Записываем…" : "Подтвердить запись"}</button>
-              {errors.form && <p role="alert">{errors.form}</p>}
-            </fieldset>
-          </form>
         </>
       )}
+      <form
+        ref={guestForm}
+        className="type-form guest-form"
+        hidden={!selected}
+        noValidate
+        onSubmit={submit}
+        onChange={(event) => setErrors({ ...errors, [event.target.name]: undefined })}
+      >
+        <h2>Ваши данные</h2>
+        {selected && (
+          <p role="status">
+            {fullDay.format(new Date(day))}, {clock.format(new Date(selected.startsAt))}–
+            {clock.format(new Date(selected.endsAt))} (МСК)
+          </p>
+        )}
+        <fieldset disabled={pending}>
+          <label htmlFor="guestName">Имя</label>
+          <input
+            id="guestName"
+            name="guestName"
+            autoComplete="name"
+            required
+            aria-invalid={!!errors.guestName}
+            aria-describedby="name-error"
+          />
+          <span role="alert" id="name-error">
+            {errors.guestName}
+          </span>
+          <label htmlFor="guestEmail">Электронная почта</label>
+          <input
+            id="guestEmail"
+            name="guestEmail"
+            autoComplete="email"
+            type="email"
+            required
+            aria-invalid={!!errors.guestEmail}
+            aria-describedby="email-error"
+          />
+          <span role="alert" id="email-error">
+            {errors.guestEmail}
+          </span>
+          <label htmlFor="comment">Комментарий (необязательно)</label>
+          <textarea name="comment" id="comment" rows={3} />
+          <button type="submit">{pending ? "Записываем…" : "Подтвердить запись"}</button>
+          {errors.form && <p role="alert">{errors.form}</p>}
+        </fieldset>
+      </form>
     </section>
   );
 }

@@ -20,7 +20,10 @@ model Booking {
 @error
 model SlotConflict {
   @statusCode status: 409;
-  @body error: ApiError;
+  @body error: {
+    code: "SLOT_CONFLICT";
+    message: string;
+  };
 }
 
 @route("/api/bookings")

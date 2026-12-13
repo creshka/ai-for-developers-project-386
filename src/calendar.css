@@ -136,3 +136,11 @@
 .calendar .guest-form {
   scroll-margin-top: 20px;
 }
+.booking .calendar .slot-conflict {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fae9db;
+  color: #813619;
+  font-weight: 650;
+  scroll-margin-block: 24px;
+}
