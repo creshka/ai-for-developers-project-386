@@ -2,23 +2,23 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   createEventType,
   listBookings,
-  listEventTypes,
   type Booking,
   type EventType,
   type NewEventType,
 } from "../generated/sdk/index.ts";
+import { useEventTypes } from "./useEventTypes.ts";
 import "./admin.css";
 
 const durations: NewEventType["durationMinutes"][] = [15, 30, 45, 60, 75, 90, 105, 120];
 type Errors = Partial<Record<keyof NewEventType | "form", string>>;
 
-function TypeForm({ onCreated }: { onCreated: (type: EventType) => void }) {
+function TypeForm({ onCreated }: { onCreated?: (type: EventType) => void }) {
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !onCreated) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const title = String(fields.get("title")).trim();
@@ -69,7 +69,7 @@ function TypeForm({ onCreated }: { onCreated: (type: EventType) => void }) {
       }}
     >
       <h2>Новый тип встречи</h2>
-      <fieldset disabled={pending}>
+      <fieldset disabled={pending || !onCreated}>
         <label htmlFor="title">Название</label>
         <input
           id="title"
@@ -192,25 +192,12 @@ function Upcoming({ types }: { types: EventType[] }) {
 }
 
 export function Admin() {
-  const [types, setTypes] = useState<EventType[]>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    listEventTypes({
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-      throwOnError: true,
-    })
-      .then(({ data }) => setTypes(data))
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, []);
+  const { types, failed, setTypes } = useEventTypes();
   return (
     <main className="wrap admin">
       <div className="admin-heading">
         <h1>Типы встреч</h1>
-        {types && (
+        {!failed && (
           <a className="admin-link" href="#schedule">
             Предстоящие встречи ↓
           </a>
@@ -223,12 +210,14 @@ export function Admin() {
             Попробовать ещё раз
           </a>
         </p>
-      ) : !types ? (
-        <p role="status">Загружаем типы встреч…</p>
       ) : (
         <div className="type-manager">
-          <TypeForm onCreated={(created) => setTypes([...types, created])} />
-          {!types.length ? (
+          <TypeForm onCreated={types && ((created) => setTypes([...types, created]))} />
+          {!types ? (
+            <p id="schedule" role="status">
+              Загружаем типы встреч…
+            </p>
+          ) : !types.length ? (
             <p>Пока нет типов встреч.</p>
           ) : (
             <ul className="catalog">

@@ -21,7 +21,7 @@ const examples: NewEventType[] = [
   },
 ];
 
-function initializeCatalog(db: DatabaseSync, seed: boolean) {
+export function initializeCatalog(db: DatabaseSync, seed: boolean) {
   if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='event_types'").get())
     return;
   db.exec(`CREATE TABLE event_types (
@@ -44,15 +44,7 @@ function eventWriter(db: DatabaseSync) {
   };
 }
 
-export function catalog(db: DatabaseSync, seed: boolean) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    initializeCatalog(db, seed);
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+export function catalog(db: DatabaseSync) {
   const create = eventWriter(db);
   const list = db.prepare(
     "SELECT id,title,description,durationMinutes FROM event_types ORDER BY rowid",

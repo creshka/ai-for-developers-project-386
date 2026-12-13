@@ -57,7 +57,7 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || pending) return;
+    if (!selected || pending || failed || !availability) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const guestName = String(fields.get("guestName")).trim();
@@ -102,12 +102,24 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
 
   useEffect(() => {
     const controller = new AbortController();
+    if (confirmed) return;
+    let timer: number;
     listSlots({
       query: { eventTypeId: type.id },
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
       throwOnError: true,
     })
-      .then(({ data }) => {
+      .then(({ data, response }) => {
+        if (controller.signal.aborted) return;
+        // Use the server clock even when the guest's device has the wrong date.
+        const serverTime = Date.parse(response.headers.get("Date") ?? "");
+        const midnight = Date.parse(data.windowStartDate + "T00:00:00+03:00") + 86400000;
+        const delay = midnight - serverTime;
+        timer = window.setTimeout(
+          () => setReload((attempt) => attempt + 1),
+          delay > 0 && delay <= 86400000 ? delay : 60000,
+        );
+        setSelected((current) => data.slots.find((slot) => slot.startsAt === current?.startsAt));
         setAvailability(data);
         setDay((current) =>
           current >= data.windowStartDate && current <= data.windowEndDate
@@ -120,8 +132,11 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
-    return () => controller.abort();
-  }, [type.id, reload]);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [type.id, reload, confirmed]);
 
   useEffect(() => {
     if (conflict) conflictNotice.current?.focus();
@@ -276,7 +291,9 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
           </span>
           <label htmlFor="comment">Комментарий (необязательно)</label>
           <textarea name="comment" id="comment" rows={3} />
-          <button type="submit">{pending ? "Записываем…" : "Подтвердить запись"}</button>
+          <button type="submit" disabled={failed || !availability}>
+            {pending ? "Записываем…" : "Подтвердить запись"}
+          </button>
           {errors.form && <p role="alert">{errors.form}</p>}
         </fieldset>
       </form>

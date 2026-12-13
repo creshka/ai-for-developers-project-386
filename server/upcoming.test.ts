@@ -1,6 +1,7 @@
+import { browserFixture } from "./fixtures/browser.ts";
 import { test, expect } from "vitest";
-import { chromium } from "playwright";
-import { createApp, createWebApp } from "./app.ts";
+
+import { createApp } from "./app.ts";
 import { readJson } from "./contract.ts";
 import type { EventType } from "../generated/sdk/index.ts";
 
@@ -46,22 +47,34 @@ test("расписание объединяет типы по времени и 
 test.for([360, 1280])(
   "владелец видит запись гостя на новый тип после обновления при ширине %i",
   { timeout: 15000 },
-  async (width, { onTestFinished }) => {
-    const app = createWebApp({ now: () => new Date("2026-12-14T05:30:00Z") });
-    onTestFinished(() => app.close());
-    const url = await app.listen({ port: 0, host: "127.0.0.1" });
-    const browser = await chromium.launch();
-    onTestFinished(() => browser.close());
-    const context = await browser.newContext({
-      viewport: { width, height: 820 },
-      timezoneId: "America/Los_Angeles",
-      hasTouch: width === 360,
-    });
-    context.setDefaultTimeout(3500);
+  async (width, testContext) => {
+    const { url, context } = await browserFixture(
+      testContext,
+      width,
+      () => new Date("2026-12-14T05:30:00Z"),
+    );
     const owner = await context.newPage();
+    let resume!: () => void;
+    const catalog = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    await owner.route(
+      "**/api/event-types",
+      async (route) => {
+        await catalog;
+        await route.continue();
+      },
+      { times: 1 },
+    );
     await owner.goto(url + "/admin");
+    await owner.getByRole("status").waitFor();
+    await owner.evaluate(() => document.fonts.ready);
+    const link = owner.getByRole("link", { name: /Предстоящие встречи/ });
+    const before = await link.boundingBox({ timeout: 1000 });
+    resume();
     const schedule = owner.getByRole("region", { name: "Предстоящие встречи" });
     await schedule.getByText("Пока нет предстоящих встреч.").waitFor();
+    expect(await link.boundingBox()).toEqual(before);
     await owner.getByLabel("Название").fill("Демо проекта");
     await owner.getByLabel("Описание").fill("Обзор прототипа");
     await owner.getByRole("button", { name: "Создать тип встречи" }).click();

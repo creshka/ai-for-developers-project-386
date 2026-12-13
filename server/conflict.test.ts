@@ -1,25 +1,21 @@
-import { chromium, type Page } from "playwright";
+import { browserFixture } from "./fixtures/browser.ts";
+import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import { createWebApp } from "./app.ts";
 
 const conflictMessage = "Это время уже заняли. Пожалуйста, выберите другое";
 
 test.for([360, 1280])(
   "второй гость меняет день после конфликта без повторного ввода данных при ширине %i",
   { timeout: 20000 },
-  async (width, { onTestFinished }) => {
+  async (width, testContext) => {
     // At 16:30 Moscow only one hour-long meeting still fits today.
-    const app = createWebApp({ now: () => new Date("2026-12-14T13:30:00Z") });
-    onTestFinished(() => app.close());
-    const url = await app.listen({ port: 0, host: "127.0.0.1" });
-    const browser = await chromium.launch();
-    onTestFinished(() => browser.close());
+    const { url, context } = await browserFixture(
+      testContext,
+      width,
+      () => new Date("2026-12-14T13:30:00Z"),
+    );
     async function guest(name: string, email: string) {
-      const page = await browser.newPage({
-        viewport: { width, height: 820 },
-        hasTouch: width === 360,
-      });
-      page.setDefaultTimeout(4000);
+      const page = await context.newPage();
       await page.goto(url + "/booking");
       await page.getByRole("button", { name: "Подробное обсуждение" }).click();
       await page.getByRole("radio", { name: "17:00" }).check();

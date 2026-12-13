@@ -1,24 +1,23 @@
-import { chromium } from "playwright";
+import { browserFixture } from "./fixtures/browser.ts";
+
 import { test, expect } from "vitest";
-import { createWebApp } from "./app.ts";
 
 test.for([360, 1280])(
   "гость выбирает день и время по Москве при ширине %i",
   { timeout: 15000 },
-  async (width, { onTestFinished }) => {
-    const app = createWebApp({ now: () => new Date("2026-12-14T15:00:00Z") });
-    onTestFinished(() => app.close());
-    const url = await app.listen({ port: 0, host: "127.0.0.1" });
-    const browser = await chromium.launch();
-    onTestFinished(() => browser.close());
-    const page = await browser.newPage({
-      viewport: { width, height: 820 },
-      timezoneId: "America/Los_Angeles",
-      hasTouch: width === 360,
-    });
-    page.setDefaultTimeout(2500);
+  async (width, testContext) => {
+    const { url, context } = await browserFixture(
+      testContext,
+      width,
+      () => new Date("2026-12-14T15:00:00Z"),
+    );
+    const page = await context.newPage();
     await page.goto(url + "/booking");
-    await page.getByRole("button", { name: "Консультация" }).click();
+    const consultation = page.getByRole("button", { name: "Консультация" });
+    expect(
+      await consultation.evaluate((button) => button.getBoundingClientRect().height),
+    ).toBeGreaterThanOrEqual(44);
+    await consultation.click();
     await page.getByText("Московское время", { exact: false }).first().waitFor();
     await page.getByRole("button", { name: /14 декабря/ }).click();
     await page.getByText(/Выберите другой день/).waitFor();
@@ -41,17 +40,13 @@ test.for([360, 1280])(
 test.for([360, 1280])(
   "гость исправляет данные и подтверждает запись при ширине %i",
   { timeout: 15000 },
-  async (width, { onTestFinished }) => {
-    const app = createWebApp({ now: () => new Date("2026-12-14T05:30:00Z") });
-    onTestFinished(() => app.close());
-    const url = await app.listen({ port: 0, host: "127.0.0.1" });
-    const browser = await chromium.launch();
-    onTestFinished(() => browser.close());
-    const page = await browser.newPage({
-      viewport: { width, height: 820 },
-      timezoneId: "America/Los_Angeles",
-    });
-    page.setDefaultTimeout(2500);
+  async (width, testContext) => {
+    const { url, context } = await browserFixture(
+      testContext,
+      width,
+      () => new Date("2026-12-14T05:30:00Z"),
+    );
+    const page = await context.newPage();
     await page.goto(url + "/booking");
     await page.getByRole("button", { name: "Консультация" }).click();
     await page.getByRole("radio", { name: "09:00" }).check();
@@ -75,5 +70,38 @@ test.for([360, 1280])(
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+  },
+);
+
+test.for([360, 1280])(
+  "в московскую полночь календарь сдвигается и сохраняет данные гостя при ширине %i",
+  { timeout: 15000 },
+  async (width, testContext) => {
+    let now = new Date("2026-12-14T20:59:30Z");
+    const { url, context } = await browserFixture(testContext, width, () => now);
+    const page = await context.newPage();
+    await page.clock.install({ time: new Date("2026-12-13T09:00:00Z") });
+    await page.goto(url + "/booking");
+    await page.getByRole("button", { name: "Консультация" }).click();
+    await page.getByRole("button", { name: /14 декабря/ }).waitFor();
+    await page.getByRole("radio", { name: "09:00" }).check();
+    const name = page.getByLabel("Имя", { exact: true });
+    await name.fill("Анна");
+    now = new Date("2026-12-14T21:00:00Z");
+    if (width === 360) await page.route("**/api/slots?*", (route) => route.abort(), { times: 1 });
+    await page.clock.fastForward(30000);
+    if (width === 360) {
+      const retry = page.getByRole("button", { name: "Повторить" });
+      await retry.waitFor();
+      expect(await name.inputValue()).toBe("Анна");
+      expect(await page.getByRole("button", { name: "Подтвердить запись" }).isDisabled()).toBe(
+        true,
+      );
+      await retry.click();
+    }
+    await page.getByRole("button", { name: /28 декабря/ }).waitFor();
+    expect(await page.getByRole("button", { name: /14 декабря/ }).count()).toBe(0);
+    expect(await name.inputValue()).toBe("Анна");
+    expect(await page.getByRole("radio", { name: "09:00" }).isChecked()).toBe(true);
   },
 );

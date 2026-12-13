@@ -14,6 +14,9 @@
   text-align: inherit;
   overflow-wrap: anywhere;
 }
+.catalog button {
+  min-height: 44px;
+}
 .catalog button::after {
   content: "→";
   position: absolute;
@@ -23,9 +26,11 @@
   text-align: right;
   color: var(--green);
 }
-.catalog li:hover button,
-.calendar .back-types:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .catalog li:hover button,
+  .calendar .back-types:hover {
+    text-decoration: underline;
+  }
 }
 .booking:has(.calendar) {
   padding-block: 36px;
@@ -81,9 +86,11 @@
   background: var(--green);
   color: white;
 }
-.calendar-days button:enabled:hover,
-.calendar .times label:hover {
-  box-shadow: inset 0 0 0 2px var(--green);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-days button:enabled:hover,
+  .calendar .times label:hover {
+    box-shadow: inset 0 0 0 2px var(--green);
+  }
 }
 .calendar legend {
   font-size: 18px;

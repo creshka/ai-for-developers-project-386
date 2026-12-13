@@ -1,6 +1,7 @@
 import { Calendar } from "./Calendar.tsx";
-import { useEffect, useState } from "react";
-import { listEventTypes, type EventType } from "../generated/sdk/index.ts";
+import { useState } from "react";
+import { useEventTypes } from "./useEventTypes.ts";
+import type { EventType } from "../generated/sdk/index.ts";
 
 export function Catalog() {
   const [selected, setSelected] = useState<EventType>();
@@ -14,20 +15,7 @@ export function Catalog() {
 }
 
 function TypeList({ onSelect }: { onSelect: (type: EventType) => void }) {
-  const [types, setTypes] = useState<EventType[]>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    listEventTypes({
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-      throwOnError: true,
-    })
-      .then(({ data }) => setTypes(data))
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, []);
+  const { types, failed } = useEventTypes();
 
   if (failed)
     return (

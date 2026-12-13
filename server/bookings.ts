@@ -2,10 +2,9 @@ import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyRequest, FastifyReply } from "fastify";
 import type { Booking, NewBooking } from "../generated/sdk/index.ts";
-import { schedule } from "./slots.ts";
+import { schedule, eventTypeNotFound } from "./slots.ts";
 
 export function bookings(db: DatabaseSync, now: () => Date) {
-  db.exec("PRAGMA busy_timeout = 5000");
   const insert = db.prepare(
     "INSERT INTO bookings(id,eventTypeId,startsAt,endsAt,guestName,guestEmail,comment) VALUES(?,?,?,?,?,?,?)",
   );
@@ -33,11 +32,7 @@ export function bookings(db: DatabaseSync, now: () => Date) {
       let committed = false;
       try {
         const result = schedule(db, eventTypeId, now());
-        if (!result) {
-          return reply
-            .code(404)
-            .send({ code: "EVENT_TYPE_NOT_FOUND", message: "Тип встречи не найден." });
-        }
+        if (!result) return eventTypeNotFound(reply);
         const utc = new Date(startsAt).toISOString();
         const slot = result.candidates.find((candidate) => candidate.startsAt === utc);
         if (!slot) {
