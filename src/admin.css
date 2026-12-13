@@ -1,0 +1,110 @@
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.how .admin-link {
+  margin-top: 20px;
+}
+.admin {
+  padding-block: clamp(32px, 5vw, 70px);
+}
+.admin h1 {
+  margin-bottom: 32px;
+}
+.type-manager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  gap: 6%;
+  align-items: start;
+}
+.type-manager .catalog {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+.type-manager p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.type-form {
+  grid-column: 2;
+  grid-row: 1;
+  background: #fffef9;
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  padding: clamp(18px, 3vw, 34px);
+  box-shadow: 0 12px 32px #24452f0a;
+}
+.type-form h2 {
+  font:
+    500 26px "Lora Variable",
+    serif;
+  letter-spacing: -0.04em;
+}
+.type-form fieldset {
+  border: 0;
+  min-width: 0;
+}
+.type-form label {
+  display: block;
+  margin: 18px 0 7px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.type-form :is(input, textarea, select, button) {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  min-height: 48px;
+  background: white;
+  border: 1px solid #adbdb1;
+  padding: 11px 13px;
+  border-radius: 12px;
+}
+.type-form textarea {
+  resize: vertical;
+}
+.type-form button {
+  border: none;
+  background: var(--green);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 24px;
+  border-radius: 32px;
+}
+.type-form button:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.type-form [role="alert"] {
+  color: #963d25;
+  font-size: 14px;
+}
+.type-form [aria-invalid="true"] {
+  border-color: #963d25;
+}
+.type-form p {
+  margin-top: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .type-form button:enabled:hover {
+    background: #21634e;
+  }
+}
+@media (max-width: 800px) {
+  .type-manager {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .type-form {
+    grid-column: 1;
+  }
+}

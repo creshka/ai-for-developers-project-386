@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import type { EventType, ListEventTypesResponse } from "../generated/sdk/index.ts";
+import type { FastifyRequest, FastifyReply } from "fastify";
+import type { NewEventType, EventType, ListEventTypesResponse } from "../generated/sdk/index.ts";
 
-const examples: Omit<EventType, "id">[] = [
+const examples: NewEventType[] = [
   {
     title: "Знакомство",
     description: "Познакомимся и решим, чем можем быть полезны друг другу.",
@@ -28,11 +29,19 @@ function initializeCatalog(db: DatabaseSync, seed: boolean) {
     durationMinutes INTEGER NOT NULL CHECK(durationMinutes BETWEEN 15 AND 120 AND durationMinutes % 15 = 0)
   ) STRICT`);
   if (!seed) return;
+  const create = eventWriter(db);
+  for (const type of examples) create(type);
+}
+
+function eventWriter(db: DatabaseSync) {
   const insert = db.prepare(
     "INSERT INTO event_types (id,title,description,durationMinutes) VALUES (?,?,?,?)",
   );
-  for (const type of examples)
-    insert.run(randomUUID(), type.title, type.description, type.durationMinutes);
+  return ({ title, description, durationMinutes }: NewEventType): EventType => {
+    const id = randomUUID();
+    insert.run(id, title, description, durationMinutes);
+    return { id, title, description, durationMinutes };
+  };
 }
 
 export function catalog(db: DatabaseSync, seed: boolean) {
@@ -44,10 +53,14 @@ export function catalog(db: DatabaseSync, seed: boolean) {
     db.exec("ROLLBACK");
     throw error;
   }
+  const create = eventWriter(db);
   const list = db.prepare(
     "SELECT id,title,description,durationMinutes FROM event_types ORDER BY rowid",
   );
   return {
+    async createEventType(request: FastifyRequest<{ Body: NewEventType }>, reply: FastifyReply) {
+      return reply.code(201).send(create(request.body));
+    },
     async listEventTypes(): Promise<ListEventTypesResponse> {
       return list.all() as EventType[];
     },

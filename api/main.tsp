@@ -21,3 +21,9 @@ model InternalError {
   @statusCode status: 500;
   @body error: ApiError;
 }
+
+@error
+model BadRequest {
+  @statusCode status: 400;
+  @body error: ApiError;
+}

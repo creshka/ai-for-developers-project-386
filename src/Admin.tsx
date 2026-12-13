@@ -1,0 +1,168 @@
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  createEventType,
+  listEventTypes,
+  type EventType,
+  type NewEventType,
+} from "../generated/sdk/index.ts";
+import "./admin.css";
+
+const durations: NewEventType["durationMinutes"][] = [15, 30, 45, 60, 75, 90, 105, 120];
+type Errors = Partial<Record<keyof NewEventType | "form", string>>;
+
+function TypeForm({ onCreated }: { onCreated: (type: EventType) => void }) {
+  const [errors, setErrors] = useState<Errors>({});
+  const [pending, setPending] = useState(false);
+  const [saved, setSaved] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const title = String(fields.get("title")).trim();
+    const description = String(fields.get("description")).trim();
+    const durationMinutes = durations.find(
+      (value) => value === Number(fields.get("durationMinutes")),
+    );
+    const invalid: Errors = {};
+    if (!title) invalid.title = "Введите название.";
+    if (!description) invalid.description = "Добавьте описание.";
+    if (!durationMinutes) invalid.durationMinutes = "Выберите длительность.";
+    setErrors(invalid);
+    setSaved(false);
+    if (!title || !description || !durationMinutes) return;
+    setPending(true);
+    try {
+      const { data, error } = await createEventType({
+        body: { title, description, durationMinutes },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (data) {
+        onCreated(data);
+        form.reset();
+        setSaved(true);
+      } else if (error?.code === "INVALID_INPUT" && error.field) {
+        setErrors({ [error.field]: error.message });
+      } else {
+        setErrors({ form: error?.message || "Проверьте каталог перед повторной отправкой." });
+      }
+    } catch {
+      setErrors({
+        form: "Сохранение не подтверждено. Проверьте каталог перед повторной отправкой.",
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form
+      className="type-form"
+      onSubmit={submit}
+      noValidate
+      onChange={(event) => {
+        const field = event.target.name;
+        setSaved(false);
+        setErrors({ ...errors, [field]: undefined });
+      }}
+    >
+      <h2>Новый тип встречи</h2>
+      <fieldset disabled={pending}>
+        <label htmlFor="title">Название</label>
+        <input
+          id="title"
+          name="title"
+          required
+          aria-invalid={!!errors.title}
+          aria-describedby="title-error"
+          placeholder="Например, разбор проекта"
+        />
+        <span id="title-error" role="alert">
+          {errors.title}
+        </span>
+        <label htmlFor="description">Описание</label>
+        <textarea
+          id="description"
+          name="description"
+          required
+          aria-invalid={!!errors.description}
+          aria-describedby="description-error"
+          rows={3}
+          placeholder="Что вы обсудите с гостем?"
+        />
+        <span id="description-error" role="alert">
+          {errors.description}
+        </span>
+        <label htmlFor="durationMinutes">Длительность</label>
+        <select
+          id="durationMinutes"
+          name="durationMinutes"
+          defaultValue="30"
+          aria-invalid={!!errors.durationMinutes}
+          aria-describedby="duration-error"
+        >
+          {durations.map((value) => (
+            <option key={value} value={value}>
+              {value} мин
+            </option>
+          ))}
+        </select>
+        <span id="duration-error" role="alert">
+          {errors.durationMinutes}
+        </span>
+        <button type="submit">{pending ? "Сохраняем…" : "Создать тип встречи"}</button>
+      </fieldset>
+      {errors.form && <p role="alert">{errors.form}</p>}
+      {saved && <p role="status">Тип встречи добавлен в каталог.</p>}
+    </form>
+  );
+}
+
+export function Admin() {
+  const [types, setTypes] = useState<EventType[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    listEventTypes({
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      throwOnError: true,
+    })
+      .then(({ data }) => setTypes(data))
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+  return (
+    <main className="wrap admin">
+      <h1>Типы встреч</h1>
+      {failed ? (
+        <p role="alert">
+          Не удалось загрузить каталог.{" "}
+          <a className="admin-link" href="/admin">
+            Попробовать ещё раз
+          </a>
+        </p>
+      ) : !types ? (
+        <p role="status">Загружаем типы встреч…</p>
+      ) : (
+        <div className="type-manager">
+          <TypeForm onCreated={(created) => setTypes([...types, created])} />
+          {!types.length ? (
+            <p>Пока нет типов встреч.</p>
+          ) : (
+            <ul className="catalog">
+              {types.map((type) => (
+                <li key={type.id}>
+                  <h2>{type.title}</h2>
+                  <span>{type.durationMinutes} мин</span>
+                  <p>{type.description}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </main>
+  );
+}

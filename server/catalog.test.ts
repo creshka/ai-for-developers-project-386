@@ -60,3 +60,65 @@ test("ошибка сервера не раскрывает технически
     await app.close();
   }
 });
+
+function postType(url: string, input: unknown) {
+  return fetch(url + "/api/event-types", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+test("новые типы на 15 и 120 минут сохраняются с идентификаторами сервера", async ({
+  onTestFinished,
+}) => {
+  const dir = mkdtempSync(join(tmpdir(), "slotly-"));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  const options = { databasePath: join(dir, "test.sqlite"), seed: false };
+  const app = createApp(options);
+  const created = [];
+  try {
+    const url = await app.listen({ port: 0, host: "127.0.0.1" });
+    for (const durationMinutes of [15, 120]) {
+      const input = { title: "Разбор", description: "Обсудим проект", durationMinutes };
+      const response = await postType(url, input);
+      expect(response.status).toBe(201);
+      const event = await readJson(response, "post");
+      expect(event).toEqual({ ...input, id: expect.any(String) });
+      created.push(event);
+    }
+  } finally {
+    await app.close();
+  }
+  expect(await getCatalog(options)).toEqual(created);
+});
+
+test("неверный ввод указывает на поле и не меняет каталог", async () => {
+  const app = createApp({ seed: false });
+  try {
+    const url = await app.listen({ port: 0, host: "127.0.0.1" });
+    for (const [field, values] of Object.entries({
+      title: [undefined, "  "],
+      description: [undefined, ""],
+      durationMinutes: [undefined, 0, 16, 30.5, 135, "15"],
+    })) {
+      for (const value of values) {
+        const response = await postType(url, {
+          title: "Разбор",
+          description: "Вопросы",
+          durationMinutes: 30,
+          [field]: value,
+        });
+        expect(response.status).toBe(400);
+        expect(await readJson(response, "post")).toMatchObject({
+          code: "INVALID_INPUT",
+          field,
+          message: expect.stringMatching(/\S/),
+        });
+      }
+    }
+    expect(await readJson(await fetch(url + "/api/event-types"))).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});

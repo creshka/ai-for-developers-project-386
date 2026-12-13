@@ -1,3 +1,4 @@
+import { Admin } from "./Admin.tsx";
 import { Catalog } from "./Catalog.tsx";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/manrope";
@@ -5,6 +6,7 @@ import "@fontsource-variable/lora";
 import "@fontsource-variable/lora/wght-italic.css";
 import "./style.css";
 
+const isAdminPage = location.pathname === "/admin";
 const bookingPath = "/booking";
 const isBookingPage = location.pathname === bookingPath;
 
@@ -162,6 +164,9 @@ function Home() {
           ))}
         </ol>
         <BookingLink />
+        <a className="admin-link" href="/admin">
+          Владельцу календаря
+        </a>
       </section>
     </main>
   );
@@ -183,20 +188,27 @@ function Booking() {
   );
 }
 
+if (isAdminPage) document.title = "Календарь владельца — Slotly";
 if (isBookingPage) document.title = "Запись на звонок — Slotly";
 createRoot(document.getElementById("root")!).render(
   <>
     <header className="wrap">
       <Logo />
-      {!isBookingPage && (
-        <nav>
-          <a href="#how">Как это работает</a>
-          <a className="small" href={bookingPath}>
-            Записаться
-          </a>
-        </nav>
+      {isAdminPage ? (
+        <a className="admin-link" href={bookingPath}>
+          Каталог гостя
+        </a>
+      ) : (
+        !isBookingPage && (
+          <nav>
+            <a href="#how">Как это работает</a>
+            <a className="small" href={bookingPath}>
+              Записаться
+            </a>
+          </nav>
+        )
       )}
     </header>
-    {isBookingPage ? <Booking /> : <Home />}
+    {isAdminPage ? <Admin /> : isBookingPage ? <Booking /> : <Home />}
   </>,
 );
