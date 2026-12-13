@@ -1,3 +1,4 @@
+import { bookings } from "./bookings.ts";
 import { slots } from "./slots.ts";
 import { DatabaseSync } from "node:sqlite";
 import glue from "fastify-openapi-glue";
@@ -43,7 +44,7 @@ export function createApp({
   });
   app.register(glue, {
     specification,
-    serviceHandlers: { ...catalog(db, seed), ...slots(db, now) },
+    serviceHandlers: { ...catalog(db, seed), ...slots(db, now), ...bookings(db, now) },
   });
   app.get("/api/health", async () => ({ status: "ok" }));
   return app;

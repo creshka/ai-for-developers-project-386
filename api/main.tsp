@@ -2,6 +2,7 @@ import "@typespec/http";
 import "@typespec/openapi";
 import "./catalog.tsp";
 import "./slots.tsp";
+import "./bookings.tsp";
 
 using TypeSpec.Http;
 

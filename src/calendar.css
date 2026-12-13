@@ -3,7 +3,7 @@
   padding-right: 32px;
 }
 .catalog button,
-.calendar button {
+:where(.calendar) button {
   border: 0;
   background: transparent;
   color: inherit;
@@ -96,4 +96,43 @@
   .calendar .times {
     grid-template-columns: repeat(5, 1fr);
   }
+}
+.calendar .guest-form {
+  margin-top: 28px;
+  text-align: left;
+}
+.calendar .guest-form button {
+  text-align: center;
+}
+.calendar .guest-form [role="alert"] {
+  color: #963d25;
+}
+.confirmed {
+  margin-block: 32px;
+  padding: clamp(20px, 5vw, 44px);
+  background: #fffef9;
+  border-radius: 24px;
+  border: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.confirmed span {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: var(--green);
+  color: white;
+  font-size: 26px;
+  border-radius: 50%;
+}
+.confirmed h2 {
+  font-size: 21px;
+  margin-top: 26px;
+}
+.booking .confirmed p {
+  line-height: 1.9;
+  margin-bottom: 0;
+}
+.calendar .guest-form {
+  scroll-margin-top: 20px;
 }
