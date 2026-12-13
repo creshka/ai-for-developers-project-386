@@ -4,7 +4,7 @@ import { catalog } from "./catalog.ts";
 import specification from "../generated/openapi.json" with { type: "json" };
 import fastifyStatic from "@fastify/static";
 import { fileURLToPath } from "node:url";
-import Fastify from "fastify";
+import Fastify, { type FastifyError } from "fastify";
 
 export interface AppOptions {
   databasePath?: string;
@@ -15,13 +15,20 @@ export function createApp({ databasePath = ":memory:", seed = true }: AppOptions
   const app = Fastify({ ajv: { customOptions: { coerceTypes: false } } });
   const db = new DatabaseSync(databasePath);
   app.addHook("onClose", async () => db.close());
-  app.setErrorHandler((error, _request, reply) => {
+  app.setErrorHandler<FastifyError>((error, _request, reply) => {
     if (
       error instanceof Error &&
       "statusCode" in error &&
       typeof error.statusCode === "number" &&
       error.statusCode < 500
     ) {
+      if (error.statusCode === 400) {
+        const issue = error.validation?.[0];
+        const field = issue?.params.missingProperty ?? issue?.instancePath.split("/")[1];
+        return reply
+          .code(400)
+          .send({ code: "INVALID_INPUT", message: "Проверьте введённые данные.", field });
+      }
       return reply.send(error);
     }
     return reply
@@ -38,6 +45,7 @@ export function createWebApp(options?: AppOptions) {
   app.register(fastifyStatic, {
     root: fileURLToPath(new URL("../dist/", import.meta.url)),
   });
+  app.get("/admin", (_, reply) => reply.sendFile("index.html"));
   app.get("/booking", (_, reply) => reply.sendFile("index.html"));
   return app;
 }

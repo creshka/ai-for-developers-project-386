@@ -89,3 +89,32 @@ test("гость видит пояснение в пустом каталоге"
     await empty.close();
   }
 });
+
+test("владелец создаёт тип встречи, который появляется у гостя", async () => {
+  const empty = createWebApp({ seed: false });
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  page.setDefaultTimeout(2000);
+  try {
+    const address = await empty.listen({ port: 0, host: "127.0.0.1" });
+    await page.goto(address + "/admin");
+    await page.getByText("Пока нет типов встреч.").waitFor();
+    await page.getByRole("button", { name: "Создать тип встречи" }).click();
+    await page.getByText("Введите название.").waitFor();
+    await page.getByText("Добавьте описание.").waitFor();
+    await page.getByLabel("Название").fill("Код-ревью");
+    await page.getByLabel("Описание").fill("Обсудим ваш код");
+    await page.getByLabel("Длительность").selectOption("45");
+    await page.getByRole("button", { name: "Создать тип встречи" }).click();
+    await page.getByRole("listitem").filter({ hasText: "Код-ревью" }).waitFor();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.getByRole("link", { name: "Каталог гостя" }).click();
+    expect(page.url()).toBe(address + "/booking");
+    const item = page.getByRole("listitem").filter({ hasText: "Код-ревью" });
+    await item.getByText("Обсудим ваш код").waitFor();
+    expect(await item.innerText()).toContain("45 мин");
+  } finally {
+    await Promise.all([page.close(), empty.close()]);
+  }
+}, 15000);
