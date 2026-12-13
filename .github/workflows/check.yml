@@ -32,7 +32,7 @@ jobs:
         run: |
           docker run -d --name slotly -e PORT=4189 -p 127.0.0.1:4189:4189 slotly:test
           trap 'docker logs slotly; docker rm -f slotly' EXIT
-          curl -fsS --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:4189/api/health
+          curl -fsS --retry 12 --retry-delay 1 --retry-all-errors --max-time 5 http://127.0.0.1:4189/api/health
           docker exec slotly node --input-type=module -e '
             import assert from "node:assert/strict";
             const url = "http://127.0.0.1:4189";
@@ -46,8 +46,8 @@ jobs:
               method: "POST", headers: {"Content-Type": "application/json"},
               body: JSON.stringify({eventTypeId, startsAt, guestName: "Demo", guestEmail: "demo@example.org"})
             });
-            assert.equal((await book(long.id, slots[0].startsAt)).status, 201);
-            const next = new Date(Date.parse(slots[0].startsAt) + 15 * 60000).toISOString();
+            assert.equal((await book(long.id, slots[1].startsAt)).status, 201);
+            const next = new Date(Date.parse(slots[1].startsAt) + 15 * 60000).toISOString();
             assert.equal((await book(short.id, next)).status, 409);
             assert.equal((await (await fetch(api + "bookings")).json()).length, 1);
           '
