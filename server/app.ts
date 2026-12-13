@@ -1,3 +1,4 @@
+import { slots } from "./slots.ts";
 import { DatabaseSync } from "node:sqlite";
 import glue from "fastify-openapi-glue";
 import { catalog } from "./catalog.ts";
@@ -9,9 +10,14 @@ import Fastify, { type FastifyError } from "fastify";
 export interface AppOptions {
   databasePath?: string;
   seed?: boolean;
+  now?: () => Date;
 }
 
-export function createApp({ databasePath = ":memory:", seed = true }: AppOptions = {}) {
+export function createApp({
+  databasePath = ":memory:",
+  seed = true,
+  now = () => new Date(),
+}: AppOptions = {}) {
   const app = Fastify({ ajv: { customOptions: { coerceTypes: false } } });
   const db = new DatabaseSync(databasePath);
   app.addHook("onClose", async () => db.close());
@@ -35,7 +41,10 @@ export function createApp({ databasePath = ":memory:", seed = true }: AppOptions
       .code(500)
       .send({ code: "INTERNAL_ERROR", message: "Ошибка сервера. Попробуйте позже." });
   });
-  app.register(glue, { specification, serviceHandlers: { ...catalog(db, seed) } });
+  app.register(glue, {
+    specification,
+    serviceHandlers: { ...catalog(db, seed), ...slots(db, now) },
+  });
   app.get("/api/health", async () => ({ status: "ok" }));
   return app;
 }

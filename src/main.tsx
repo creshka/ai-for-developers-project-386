@@ -178,7 +178,6 @@ function Booking() {
       <span className="symbol">
         <Icon name="calendar" />
       </span>
-      <h1>Типы встреч</h1>
       <Catalog />
       <a className="cta" href="/">
         <Icon name="back" />
