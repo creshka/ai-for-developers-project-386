@@ -18,3 +18,36 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run check
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build Slotly
+        run: docker build -t slotly:test .
+      - name: Check automatic startup and booking on a custom port
+        run: |
+          docker run -d --name slotly -e PORT=4189 -p 127.0.0.1:4189:4189 slotly:test
+          trap 'docker logs slotly; docker rm -f slotly' EXIT
+          curl -fsS --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:4189/api/health
+          docker exec slotly node --input-type=module -e '
+            import assert from "node:assert/strict";
+            const url = "http://127.0.0.1:4189";
+            for (const route of ["/", "/admin", "/booking"]) {
+              assert.match(await (await fetch(url + route)).text(), /<div id="root">/);
+            }
+            const api = url + "/api/";
+            const [short, long] = await (await fetch(api + "event-types")).json();
+            const { slots } = await (await fetch(api + "slots?eventTypeId=" + long.id)).json();
+            const book = (eventTypeId, startsAt) => fetch(api + "bookings", {
+              method: "POST", headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({eventTypeId, startsAt, guestName: "Demo", guestEmail: "demo@example.org"})
+            });
+            assert.equal((await book(long.id, slots[0].startsAt)).status, 201);
+            const next = new Date(Date.parse(slots[0].startsAt) + 15 * 60000).toISOString();
+            assert.equal((await book(short.id, next)).status, 409);
+            assert.equal((await (await fetch(api + "bookings")).json()).length, 1);
+          '
