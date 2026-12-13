@@ -28,7 +28,7 @@ async function start(databasePath?: string) {
   async function slots(): Promise<Availability> {
     return readJson(await fetch(url + "/api/slots?eventTypeId=" + input.eventTypeId));
   }
-  return { app, types, input, slots, book };
+  return { app, url, types, input, slots, book };
 }
 
 test("после перезапуска подтверждённая запись занимает полчаса с 10:00 по Москве", async ({
@@ -38,22 +38,20 @@ test("после перезапуска подтверждённая запис�
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, "test.sqlite");
   const { app, input, book } = await start(file);
-  try {
-    expect(await book({ comment: "Обсудим проект" })).toEqual({
-      status: 201,
-      data: {
-        ...input,
-        id: expect.any(String),
-        startsAt: "2026-12-14T07:00:00.000Z",
-        endsAt: "2026-12-14T07:30:00.000Z",
-        comment: "Обсудим проект",
-      },
-    });
-  } finally {
-    await app.close();
-  }
+  const response = await book({ comment: "Обсудим проект" }).finally(() => app.close());
+  expect(response).toEqual({
+    status: 201,
+    data: {
+      ...input,
+      id: expect.any(String),
+      startsAt: "2026-12-14T07:00:00.000Z",
+      endsAt: "2026-12-14T07:30:00.000Z",
+      comment: "Обсудим проект",
+    },
+  });
   const restarted = await start(file);
   onTestFinished(() => restarted.app.close());
+  expect(await readJson(await fetch(restarted.url + "/api/bookings"))).toEqual([response.data]);
   expect((await restarted.slots()).slots[0].startsAt).toBe("2026-12-14T07:30:00.000Z");
 });
 
