@@ -32,11 +32,11 @@ test("гость открывает главную Slotly и переходит 
   }
   await page.getByRole("link", { name: "Записаться на звонок" }).first().click();
   expect(page.url()).toBe(url + "/booking");
-  await page.getByRole("heading", { name: "Готовим страницу записи" }).waitFor();
+  await page.getByRole("heading", { name: "Типы встреч" }).waitFor();
   await page.getByRole("link", { name: "На главную", exact: true }).click();
   expect(page.url()).toBe(url + "/");
   await page.getByRole("link", { name: "Записаться", exact: true }).press("Enter");
-  await page.getByRole("heading", { name: "Готовим страницу записи" }).waitFor();
+  await page.getByRole("heading", { name: "Типы встреч" }).waitFor();
   await page.close();
 }, 15000);
 
@@ -58,6 +58,34 @@ test("гость пробует выбрать время без записи и
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Записаться на звонок" }).last().click();
   await page.reload();
-  await page.getByText("Готовим страницу записи").waitFor();
+  await page.getByText("Типы встреч").waitFor();
   await page.close();
 }, 15000);
+
+test("на странице записи видны все данные типов встреч из API", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  page.setDefaultTimeout(2000);
+  const types = await (await fetch(url + "/api/event-types")).json();
+  await page.goto(url + "/booking");
+  for (const type of types) {
+    const item = page.getByRole("listitem").filter({ hasText: type.title });
+    await item.getByText(type.title, { exact: true }).waitFor();
+    expect(await item.innerText()).toContain(type.description);
+    expect(await item.innerText()).toContain(type.durationMinutes + " мин");
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.close();
+});
+
+test("гость видит пояснение в пустом каталоге", async () => {
+  const empty = createWebApp({ seed: false });
+  try {
+    const address = await empty.listen({ port: 0, host: "127.0.0.1" });
+    const page = await browser.newPage();
+    await page.goto(address + "/booking");
+    await page.getByText("Пока нет типов встреч. Загляните позже.").waitFor({ timeout: 2000 });
+    await page.close();
+  } finally {
+    await empty.close();
+  }
+});

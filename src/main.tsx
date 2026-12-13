@@ -1,3 +1,4 @@
+import { Catalog } from "./Catalog.tsx";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/lora";
@@ -172,8 +173,8 @@ function Booking() {
       <span className="symbol">
         <Icon name="calendar" />
       </span>
-      <h1>Готовим страницу записи</h1>
-      <p>Пока выбрать время для звонка нельзя. Загляните сюда позже.</p>
+      <h1>Типы встреч</h1>
+      <Catalog />
       <a className="cta" href="/">
         <Icon name="back" />
         На главную

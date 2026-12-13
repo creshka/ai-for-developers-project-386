@@ -450,3 +450,43 @@ legend {
     padding: 14px;
   }
 }
+
+.booking .catalog {
+  list-style: none;
+  padding: 0;
+  margin-block: 36px;
+  max-width: 680px;
+  text-align: left;
+  border-top: 1px solid var(--rule);
+}
+.catalog li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding-block: 22px;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.catalog h2 {
+  font-size: clamp(18px, 2vw, 22px);
+  letter-spacing: -0.03em;
+}
+.catalog span {
+  border-radius: 30px;
+  background: #d7e5d3;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 12px;
+}
+.catalog p {
+  grid-column: 1/-1;
+  max-width: none;
+  font-size: 16px;
+  margin: 0;
+}
+.booking [role="alert"] a {
+  display: block;
+  line-height: 44px;
+  text-decoration: underline;
+}
