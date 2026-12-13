@@ -6,7 +6,8 @@
 - `npm run dev` собирает и запускает приложение. После правок перезапустите команду.
 - `npm run lint` проверяет код, `npm run format` форматирует, `npm test` запускает Vitest.
 - Перед коммитом выполните `npm run check`. Эту же команду запускает CI.
-- Коммиты по Conventional Commits, например `feat: add meeting types` или `fix: handle timeout`.
+- Коммиты по Conventional Commits, каждый коммит реализации ссылается на свой тикет, например `feat: показать каталог (#8)`.
+- Сначала меняйте контракт TypeSpec, затем запускайте `npm run generate`. Не редактируйте вручную файлы в `generated/` (OpenAPI, типы и SDK). Обращайтесь к API из интерфейса только через сгенерированный SDK.
 - Сохраняйте `.github/workflows/hexlet-check.yml` без изменений.
 
 ## Agent skills
