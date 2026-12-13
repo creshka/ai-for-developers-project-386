@@ -41,6 +41,13 @@ export function createApp({
   const db = new DatabaseSync(databasePath);
   initializeDatabase(db, seed);
   app.addHook("onClose", async () => db.close());
+  app.addHook("preValidation", async (request, reply) => {
+    if (request.method === "POST" && request.routeOptions.schema?.body && request.body == null) {
+      return reply
+        .code(400)
+        .send({ code: "INVALID_INPUT", message: "Передайте данные в формате JSON." });
+    }
+  });
   app.setErrorHandler<FastifyError>((error, _request, reply) => {
     if (
       error instanceof Error &&

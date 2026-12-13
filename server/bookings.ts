@@ -50,7 +50,7 @@ export function bookings(db: DatabaseSync, now: () => Date) {
         }
         const booking: Booking = {
           id: randomUUID(),
-          eventTypeId,
+          eventTypeId: result.eventTypeId,
           ...slot,
           guestName,
           guestEmail,
@@ -58,7 +58,7 @@ export function bookings(db: DatabaseSync, now: () => Date) {
         };
         insert.run(
           booking.id,
-          eventTypeId,
+          booking.eventTypeId,
           slot.startsAt,
           slot.endsAt,
           guestName,

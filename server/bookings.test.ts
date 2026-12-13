@@ -100,3 +100,35 @@ test("пересечение с записью другого типа даёт 
   });
   expect((await book({ startsAt: "2026-12-14T07:30:00Z" })).status).toBe(201);
 });
+
+test.for(["event-types", "bookings"])(
+  "пустой POST /api/%s возвращает ошибку ввода",
+  async (path, { onTestFinished }) => {
+    const { app, url } = await start();
+    onTestFinished(() => app.close());
+    const response = await fetch(url + "/api/" + path, { method: "POST" });
+    expect(response.status).toBe(400);
+    expect(await readJson(response, "post")).toMatchObject({ code: "INVALID_INPUT" });
+  },
+);
+
+test("регистр UUID не меняет тип встречи в расписании и записи", async ({ onTestFinished }) => {
+  const { app, url, input, slots, book } = await start();
+  onTestFinished(() => app.close());
+  const eventTypeId = input.eventTypeId.toUpperCase();
+  const response = await fetch(url + "/api/slots?eventTypeId=" + eventTypeId);
+  expect(response.status).toBe(200);
+  expect(await readJson(response)).toEqual(await slots());
+  expect(await book({ eventTypeId })).toMatchObject({
+    status: 201,
+    data: { eventTypeId: input.eventTypeId },
+  });
+  expect((await book()).status).toBe(409);
+});
+
+test("пустой POST на неизвестный маршрут сохраняет 404", async ({ onTestFinished }) => {
+  const { app, url } = await start();
+  onTestFinished(() => app.close());
+  const response = await fetch(url + "/api/unknown", { method: "POST" });
+  expect(response.status).toBe(404);
+});

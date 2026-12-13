@@ -105,3 +105,38 @@ test.for([360, 1280])(
     expect(await page.getByRole("radio", { name: "09:00" }).isChecked()).toBe(true);
   },
 );
+
+test(
+  "при истечении времени записи гость выбирает другой интервал без повторного ввода",
+  { timeout: 15000 },
+  async (testContext) => {
+    let now = new Date("2026-12-14T05:30:00Z");
+    const { url, context } = await browserFixture(testContext, 390, () => now);
+    const page = await context.newPage();
+    await page.goto(url + "/booking");
+    await page.getByRole("button", { name: "Консультация" }).click();
+    const expired = page.getByRole("radio", { name: "09:00" });
+    await expired.check();
+    const name = page.getByLabel("Имя", { exact: true });
+    const email = page.getByLabel("Электронная почта");
+    const comment = page.getByLabel(/Комментарий/);
+    await name.fill("Анна");
+    await email.fill("anna@example.org");
+    await comment.fill("До встречи");
+    now = new Date("2026-12-14T05:31:00Z");
+    const submit = page.getByRole("button", { name: "Подтвердить запись" });
+    await submit.click();
+    await page.getByText(/Выберите другое время встречи/).waitFor();
+    const next = page.getByRole("radio", { name: "09:15" });
+    await next.waitFor({ state: "attached" });
+    expect(await expired.count()).toBe(0);
+    expect(await page.getByRole("radio", { checked: true }).count()).toBe(0);
+    expect(await submit.isVisible()).toBe(false);
+    await next.check();
+    expect(await name.inputValue()).toBe("Анна");
+    expect(await email.inputValue()).toBe("anna@example.org");
+    expect(await comment.inputValue()).toBe("До встречи");
+    await submit.click();
+    await page.getByRole("heading", { name: "Запись подтверждена" }).waitFor();
+  },
+);

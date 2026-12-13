@@ -39,8 +39,8 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
   const [availability, setAvailability] = useState<Availability>();
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
-  const [conflict, setConflict] = useState(false);
-  const conflictNotice = useRef<HTMLParagraphElement>(null);
+  const [slotNotice, setSlotNotice] = useState<string>();
+  const noticeRef = useRef<HTMLParagraphElement>(null);
   const [day, setDay] = useState("");
   const [selected, setSelected] = useState<Slot>();
   const guestForm = useRef<HTMLFormElement>(null);
@@ -82,9 +82,16 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
         signal: AbortSignal.timeout(10000),
       });
       if (data) setConfirmed(data);
-      else if (error?.code === "SLOT_CONFLICT") {
+      else if (
+        error?.code === "SLOT_CONFLICT" ||
+        (error && "field" in error && error.field === "startsAt")
+      ) {
         setSelected(undefined);
-        setConflict(true);
+        setSlotNotice(
+          error.code === "SLOT_CONFLICT"
+            ? "Это время уже заняли. Пожалуйста, выберите другое"
+            : "Это время больше недоступно. Выберите другое время встречи.",
+        );
         refreshSlots();
       } else if (
         error &&
@@ -139,8 +146,8 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
   }, [type.id, reload, confirmed]);
 
   useEffect(() => {
-    if (conflict) conflictNotice.current?.focus();
-  }, [conflict]);
+    if (slotNotice) noticeRef.current?.focus();
+  }, [slotNotice]);
   if (confirmed)
     return (
       <section className="calendar">
@@ -175,9 +182,9 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
       </button>
       <h1>{type.title}</h1>
       <p>{type.durationMinutes} мин · Московское время (UTC+3)</p>
-      {conflict && (
-        <p role="alert" ref={conflictNotice} className="slot-conflict" tabIndex={-1}>
-          Это время уже заняли. Пожалуйста, выберите другое
+      {slotNotice && (
+        <p role="alert" ref={noticeRef} className="slot-conflict" tabIndex={-1}>
+          {slotNotice}
         </p>
       )}
       {failed ? (
@@ -229,7 +236,7 @@ export function Calendar({ type, onBack }: { type: EventType; onBack: () => void
                       }}
                       checked={selected?.startsAt === slot.startsAt}
                       onChange={() => {
-                        setConflict(false);
+                        setSlotNotice(undefined);
                         setSelected(slot);
                         setErrors({ ...errors, form: undefined });
                       }}

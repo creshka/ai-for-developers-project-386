@@ -7,7 +7,8 @@ const minute = 60_000;
 const day = 1440 * minute;
 const moscowDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" });
 
-export function schedule(db: DatabaseSync, eventTypeId: string, now: Date) {
+export function schedule(db: DatabaseSync, requestedId: string, now: Date) {
+  const eventTypeId = requestedId.toLowerCase();
   const type = db.prepare("SELECT durationMinutes FROM event_types WHERE id=?").get(eventTypeId);
   if (!type) return;
   const duration = Number(type.durationMinutes) * minute;
@@ -43,7 +44,7 @@ export function schedule(db: DatabaseSync, eventTypeId: string, now: Date) {
     windowEndDate: moscowDate.format(firstDay + (horizonDays - 1) * day),
     slots: free,
   };
-  return { availability, candidates };
+  return { availability, candidates, eventTypeId };
 }
 
 export function eventTypeNotFound(reply: FastifyReply) {
