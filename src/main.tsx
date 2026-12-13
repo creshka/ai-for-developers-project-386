@@ -5,7 +5,7 @@ import "@fontsource-variable/lora/wght-italic.css";
 import "./style.css";
 
 const bookingPath = "/booking";
-const booking = location.pathname === bookingPath;
+const isBookingPage = location.pathname === bookingPath;
 
 const icons = {
   arrow: "M4 12h16m-7-7 7 7-7 7",
@@ -182,12 +182,12 @@ function Booking() {
   );
 }
 
-if (booking) document.title = "Запись на звонок — Slotly";
+if (isBookingPage) document.title = "Запись на звонок — Slotly";
 createRoot(document.getElementById("root")!).render(
   <>
     <header className="wrap">
       <Logo />
-      {!booking && (
+      {!isBookingPage && (
         <nav>
           <a href="#how">Как это работает</a>
           <a className="small" href={bookingPath}>
@@ -196,6 +196,6 @@ createRoot(document.getElementById("root")!).render(
         </nav>
       )}
     </header>
-    {booking ? <Booking /> : <Home />}
+    {isBookingPage ? <Booking /> : <Home />}
   </>,
 );
