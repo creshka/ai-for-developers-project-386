@@ -1,0 +1,63 @@
+import { chromium, type Browser } from "playwright";
+import { test, expect, beforeAll, afterAll } from "vitest";
+import { createWebApp } from "./app.ts";
+
+const app = createWebApp();
+let browser: Browser;
+let url: string;
+
+beforeAll(async () => {
+  url = await app.listen({ port: 0, host: "127.0.0.1" });
+  browser = await chromium.launch();
+});
+
+afterAll(async () => {
+  await Promise.all([browser?.close(), app.close()]);
+});
+
+test("прямая ссылка на запись открывается, неизвестный путь возвращает 404", async () => {
+  const response = await fetch(url + "/booking");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("text/html");
+  expect((await fetch(url + "/unknown")).status).toBe(404);
+});
+
+test("гость открывает главную Slotly и переходит к записи", async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(url);
+  await page.getByRole("heading", { name: "Договориться о звонке проще, чем кажется." }).waitFor();
+  for (const name of ["Без регистрации", "На 14 дней вперёд", "Без накладок"]) {
+    await page.getByRole("heading", { name }).waitFor();
+  }
+  await page.getByRole("link", { name: "Записаться на звонок" }).first().click();
+  expect(page.url()).toBe(url + "/booking");
+  await page.getByRole("heading", { name: "Готовим страницу записи" }).waitFor();
+  await page.getByRole("link", { name: "На главную", exact: true }).click();
+  expect(page.url()).toBe(url + "/");
+  await page.getByRole("link", { name: "Записаться", exact: true }).press("Enter");
+  await page.getByRole("heading", { name: "Готовим страницу записи" }).waitFor();
+  await page.close();
+}, 15000);
+
+test("гость пробует выбрать время без записи и читает три шага на телефоне", async () => {
+  const page = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+    reducedMotion: "reduce",
+    hasTouch: true,
+  });
+  page.setDefaultTimeout(5000);
+  await page.goto(url);
+  await page.getByRole("radio", { name: "14:30" }).check();
+  expect(await page.getByRole("radio", { name: "14:30" }).isChecked()).toBe(true);
+  expect(page.url()).toBe(url + "/");
+  expect(await page.locator('a[href="/booking"]').count()).toBe(3);
+  await page.getByRole("link", { name: "Как это работает" }).click();
+  expect(page.url()).toBe(url + "/#how");
+  expect(await page.getByRole("listitem").count()).toBe(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "Записаться на звонок" }).last().click();
+  await page.reload();
+  await page.getByText("Готовим страницу записи").waitFor();
+  await page.close();
+}, 15000);

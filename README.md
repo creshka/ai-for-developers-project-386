@@ -1,4 +1,4 @@
-# Календарь звонков
+# Slotly — календарь звонков
 
 [![hexlet-check](https://github.com/creshka/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/creshka/ai-for-developers-project-386/actions)
 
@@ -33,7 +33,7 @@
 
 ## Локальный запуск
 
-Готов каркас приложения. Страница показывает доступность сервера и позволяет повторить проверку. Бронирование, хранилище, генерация SDK и Docker пока в планах.
+Главная Slotly показывает пример выбора времени. Ссылки ведут на страницу подготовки записи `/booking`. Пример не создаёт запись. Бронирование, хранилище, генерация SDK и Docker пока в планах.
 
 Используйте Node.js 22.22.3 и npm 10.9.8.
 
@@ -41,6 +41,7 @@
 git clone https://github.com/creshka/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
 npm ci
+npx playwright install chromium --only-shell
 npm run dev
 ```
 
@@ -48,7 +49,7 @@ npm run dev
 
 ## Проверки
 
-`npm run check` запускает Oxlint, проверку форматирования Oxfmt, TypeScript, сборку Vite и дымовой тест Vitest. GitHub Actions выполняет эту же команду при каждом push. Чтобы подключить её перед коммитом, выполните `npm run hooks` в клоне без собственных Git-хуков.
+`npm run check` запускает Oxlint, проверку форматирования Oxfmt, TypeScript, сборку Vite, проверку API и браузерные тесты Playwright через Vitest. GitHub Actions выполняет эту же команду при каждом push. Чтобы подключить её перед коммитом, выполните `npm run hooks` в клоне без собственных Git-хуков.
 
 ---
 

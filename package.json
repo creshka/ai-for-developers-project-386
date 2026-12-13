@@ -15,11 +15,14 @@
     "format:check": "oxfmt --check src server vite.config.ts index.html",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm run build && npm test",
-    "hooks": "git config --local core.hooksPath .githooks"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "hooks": "git config --local core.hooksPath .githooks",
+    "pretest": "npm run build"
   },
   "dependencies": {
     "@fastify/static": "11.0.0",
+    "@fontsource-variable/lora": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.2",
     "fastify": "5.12.9",
     "react": "19.3.1",
     "react-dom": "19.3.1",
