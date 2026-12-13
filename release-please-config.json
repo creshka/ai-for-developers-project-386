@@ -1,0 +1,6 @@
+{
+  "bootstrap-sha": "48258090ac8f23fbcbe4752a3346167f862b1143",
+  "packages": {
+    ".": { "release-type": "node" }
+  }
+}

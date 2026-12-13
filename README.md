@@ -59,6 +59,14 @@ npm run dev
 
 `npm run check` запускает Oxlint, проверку форматирования Oxfmt, TypeScript, сборку Vite, проверку API и браузерные тесты Playwright через Vitest. GitHub Actions выполняет эту же команду при каждом push. Чтобы подключить её перед коммитом, выполните `npm run hooks` в клоне без собственных Git-хуков.
 
+## Выпуск версии
+
+После push в `main` [release-please](.github/workflows/release-please.yml) создаёт или обновляет релизный PR. В настройках Actions разрешите GitHub Actions создавать pull request. Первую историю изменений считаем с каталога встреч (#8). Начальное значение `0.0.0` в манифесте служит точкой отсчёта.
+
+Пишите сообщения по Conventional Commits с номером задачи, например `feat: показать каталог встреч (#8)`. Для SemVer исправление `fix` повышает patch, новая функция `feat` — minor, несовместимое изменение с `!` или `BREAKING CHANGE:` — major.
+
+Перед выпуском сверьте версию в `package.json`, `package-lock.json` и `.release-please-manifest.json` с записями в `CHANGELOG.md`. Выполните `npm ci` и `npm run check` в ветке релизного PR. Сливайте PR только когда готовы выпустить версию. После слияния release-please создаст тег и GitHub Release.
+
 ---
 
 <details>
