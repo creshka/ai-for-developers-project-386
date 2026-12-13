@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   createEventType,
+  listBookings,
   listEventTypes,
+  type Booking,
   type EventType,
   type NewEventType,
 } from "../generated/sdk/index.ts";
@@ -118,6 +120,77 @@ function TypeForm({ onCreated }: { onCreated: (type: EventType) => void }) {
   );
 }
 
+const date = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const time = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function Upcoming({ types }: { types: EventType[] }) {
+  const [bookings, setBookings] = useState<Booking[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    listBookings({
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      throwOnError: true,
+    })
+      .then(({ data }) => setBookings(data))
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+  const titles = new Map(types.map((type) => [type.id, type.title]));
+  return (
+    <section className="upcoming" aria-labelledby="schedule">
+      <h2 id="schedule">Предстоящие встречи</h2>
+      {failed ? (
+        <p role="alert">
+          Не удалось загрузить встречи.{" "}
+          <a className="admin-link" href="/admin">
+            Попробовать ещё раз
+          </a>
+        </p>
+      ) : !bookings ? (
+        <p role="status">Загружаем встречи…</p>
+      ) : !bookings.length ? (
+        <p>Пока нет предстоящих встреч.</p>
+      ) : (
+        <>
+          <p>Московское время · UTC+3</p>
+          <ol>
+            {bookings.map((booking) => (
+              <li key={booking.id}>
+                <time dateTime={booking.startsAt}>
+                  {date.format(new Date(booking.startsAt))}
+                  <strong>
+                    {time.format(new Date(booking.startsAt))}–
+                    {time.format(new Date(booking.endsAt))}
+                  </strong>
+                </time>
+                <div>
+                  <h3>{titles.get(booking.eventTypeId) ?? "Встреча"}</h3>
+                  <div>
+                    {booking.guestName} · {booking.guestEmail}
+                  </div>
+                  {booking.comment && <p>{booking.comment}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Admin() {
   const [types, setTypes] = useState<EventType[]>();
   const [failed, setFailed] = useState(false);
@@ -135,7 +208,14 @@ export function Admin() {
   }, []);
   return (
     <main className="wrap admin">
-      <h1>Типы встреч</h1>
+      <div className="admin-heading">
+        <h1>Типы встреч</h1>
+        {types && (
+          <a className="admin-link" href="#schedule">
+            Предстоящие встречи ↓
+          </a>
+        )}
+      </div>
       {failed ? (
         <p role="alert">
           Не удалось загрузить каталог.{" "}
@@ -163,6 +243,7 @@ export function Admin() {
           )}
         </div>
       )}
+      {types && <Upcoming types={types} />}
     </main>
   );
 }

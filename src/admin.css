@@ -13,9 +13,6 @@
 .admin {
   padding-block: clamp(32px, 5vw, 70px);
 }
-.admin h1 {
-  margin-bottom: 32px;
-}
 .type-manager {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
@@ -106,5 +103,60 @@
   }
   .type-form {
     grid-column: 1;
+  }
+}
+.admin-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+.upcoming {
+  margin-top: clamp(44px, 6vw, 80px);
+  overflow-wrap: anywhere;
+}
+.upcoming h2 {
+  font:
+    500 clamp(30px, 4vw, 48px) "Lora Variable",
+    serif;
+  letter-spacing: -0.04em;
+  margin-bottom: 12px;
+  scroll-margin-top: 24px;
+}
+.upcoming p {
+  color: var(--muted);
+  white-space: pre-wrap;
+  margin-top: 8px;
+}
+.upcoming ol {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.upcoming li {
+  border-top: 1px solid var(--rule);
+  padding-block: 24px;
+  display: grid;
+  grid-template-columns: minmax(200px, 24%) 1fr;
+  gap: 16px;
+  line-height: 1.55;
+}
+.upcoming time {
+  color: var(--muted);
+}
+.upcoming strong {
+  display: block;
+  color: var(--green);
+  font-size: 22px;
+}
+.upcoming h3 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+@media (max-width: 640px) {
+  .upcoming li {
+    grid-template-columns: 1fr;
   }
 }

@@ -30,3 +30,8 @@ op createBooking(@body input: NewBooking): {
   @statusCode status: 201;
   @body created: Booking;
 } | BadRequest | EventTypeNotFound | SlotConflict | InternalError;
+
+@route("/api/bookings")
+@get
+@operationId("listBookings")
+op listBookings(): Booking[] | InternalError;

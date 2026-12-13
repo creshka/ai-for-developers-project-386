@@ -9,7 +9,15 @@ export function bookings(db: DatabaseSync, now: () => Date) {
   const insert = db.prepare(
     "INSERT INTO bookings(id,eventTypeId,startsAt,endsAt,guestName,guestEmail,comment) VALUES(?,?,?,?,?,?,?)",
   );
+  const upcoming = db.prepare(
+    "SELECT id,eventTypeId,startsAt,endsAt,guestName,guestEmail,comment FROM bookings WHERE startsAt > ? ORDER BY startsAt",
+  );
   return {
+    async listBookings() {
+      return upcoming
+        .all(now().toISOString())
+        .map(({ comment, ...booking }) => (comment === null ? booking : { ...booking, comment }));
+    },
     async createBooking(request: FastifyRequest<{ Body: NewBooking }>, reply: FastifyReply) {
       const { eventTypeId, startsAt, guestName, guestEmail, comment } = request.body;
       // Date truncates sub-millisecond fractions. Never round a request onto the grid.
