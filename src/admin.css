@@ -113,6 +113,12 @@
   gap: 8px;
   margin-bottom: 32px;
 }
+@media (max-width: 540px) {
+  .admin-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 .upcoming {
   margin-top: clamp(44px, 6vw, 80px);
   overflow-wrap: anywhere;
