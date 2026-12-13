@@ -31,14 +31,24 @@
 
 Исходный контракт API описываем в TypeSpec. [@typespec/openapi3](https://typespec.io/docs/emitters/openapi3/reference/emitter/) генерирует спецификацию OpenAPI. Из неё [@hey-api/openapi-ts](https://heyapi.dev/docs/openapi/typescript/get-started) создаёт типы и клиентский SDK для React. На сервере используем сгенерированные типы и [fastify-openapi-glue](https://github.com/seriousme/fastify-openapi-glue) для регистрации маршрутов по той же спецификации.
 
-## Состояние проекта
+## Локальный запуск
 
-Сейчас описаны сценарий и выбранный стек. Приложение и Docker-образ ещё не созданы. Скачать репозиторий можно командой
+Готов каркас приложения. Страница показывает доступность сервера и позволяет повторить проверку. Бронирование, хранилище, генерация SDK и Docker пока в планах.
+
+Используйте Node.js 22.22.3 и npm 10.9.8.
 
 ```bash
 git clone https://github.com/creshka/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+npm ci
+npm run dev
 ```
+
+Откройте [календарь](http://127.0.0.1:3000). Команда собирает интерфейс и запускает Fastify. После изменений остановите сервер и повторите команду. Для другого порта задайте `PORT`, например `PORT=4000 npm run dev`.
+
+## Проверки
+
+`npm run check` запускает Oxlint, проверку форматирования Oxfmt, TypeScript, сборку Vite и дымовой тест Vitest. GitHub Actions выполняет эту же команду при каждом push. Чтобы подключить её перед коммитом, выполните `npm run hooks` в клоне без собственных Git-хуков.
 
 ---
 

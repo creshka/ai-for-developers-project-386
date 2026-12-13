@@ -1,0 +1,100 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #172945;
+  background: #f5f7fb;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+
+main {
+  width: min(34rem, 100% - 3rem);
+  padding-block: 3rem;
+}
+
+svg {
+  color: #3455c7;
+}
+
+h1 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: clamp(1.75rem, 6vw, 3rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+p {
+  margin: 0;
+  color: #506078;
+  line-height: 1.5;
+}
+
+.connection {
+  border-top: 1px solid #d5dce7;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[role="status"]::before {
+  content: "";
+  display: inline-block;
+  margin-right: 0.625rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: #62728b;
+}
+
+[data-state="online"]::before {
+  background: #10865e;
+}
+
+[data-state="offline"]::before {
+  background: #c53732;
+}
+
+button {
+  background: #3455c7;
+  color: white;
+  min-height: 46px;
+  padding: 0.65rem 1rem;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #596986;
+  cursor: wait;
+}
+
+button:focus-visible {
+  outline: 3px solid #172945;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:enabled:hover {
+    background: #233f9f;
+  }
+}
+
+@media (max-width: 500px) {
+  button {
+    width: 100%;
+  }
+}
