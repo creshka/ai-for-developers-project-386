@@ -8,3 +8,17 @@
 - Перед коммитом выполните `npm run check`. Эту же команду запускает CI.
 - Коммиты по Conventional Commits, например `feat: add meeting types` или `fix: handle timeout`.
 - Сохраняйте `.github/workflows/hexlet-check.yml` без изменений.
+
+## Agent skills
+
+### Issue tracker
+
+Карты решений, спецификации и задачи ведём в [GitHub Issues](https://github.com/creshka/ai-for-developers-project-386/issues). См. [правила работы с трекером](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Для разбора задач используем [пять стандартных меток](docs/agents/triage-labels.md) из `mattpocock/skills`.
+
+### Domain docs
+
+У календаря один предметный контекст. Словарь хранится в `GLOSSARY.md`, решения — в `docs/adr/`. См. [правила работы с документацией](docs/agents/domain.md).
